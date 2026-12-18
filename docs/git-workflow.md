@@ -1,6 +1,6 @@
 # Git 版本管理
 
-仓库：[linxi27667/esp_mosicrokey](https://github.com/linxi27667/esp_mosicrokey)，私有，GitHub 账号 linxi27667。首个基线提交为 96431996322a2dd72048bfb2e54c53f5debb45ca；推送后须核对远端 main 与本地 HEAD 相同。
+仓库：[linxi27667/esp_mosicrokey](https://github.com/linxi27667/esp_mosicrokey)，GitHub 账号 linxi27667。首个基线提交为 96431996322a2dd72048bfb2e54c53f5debb45ca；推送后须核对远端 main 与本地 HEAD 相同。
 
 当前工程使用独立 Git 仓库，默认分支 main。首次提交保存 v0.1.9 已实现源码、固定上游快照、依赖锁、补丁和当前脱敏验证证据；当时两小时测试仍在运行，不能把该提交解释为整机验收完成。
 

@@ -4,7 +4,7 @@
 
 自有代码采用直接 HAL → APP 调用，Task 负责调度；`Hal_Display_Init`、`Page_Navigate`、`Game_Update_Process` 命名保持一致。六个 HAL 管理显示、TF、按键、编码器、UART 与音频 I²C；真实上游音频/Agent 保留各自生命周期。详细调用链见[架构](docs/architecture.md)，规范见[架构 skill](skills/embedded-hal-app/SKILL.md)。
 
-源码仓库：[linxi27667/esp_mosicrokey](https://github.com/linxi27667/esp_mosicrokey)，私有，默认分支 main。开发与验收变更通过 Git 提交记录，见[Git 管理流程](docs/git-workflow.md)。
+源码仓库：[linxi27667/esp_mosicrokey](https://github.com/linxi27667/esp_mosicrokey)，MIT 开源（默认分支 main，许可见 [LICENSE](LICENSE)）。开发与验收变更通过 Git 提交记录，见[Git 管理流程](docs/git-workflow.md)。
 
 当前目录是独立的 ESP-IDF 工程：真实小智组件、真实 ESPClaw Agent、TF 游戏版本库、受限 Lua 运行时和共享 LVGL 页面已实现。2026-10-01 已在 COM8 的 ESP32-S31 上烧录、联网并完成真实智谱请求和 Agent 贪吃蛇生成；当前仅连接 USB，游戏采用明确标注的临时内存预览。
 

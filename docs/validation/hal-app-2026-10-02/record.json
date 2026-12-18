@@ -251,13 +251,13 @@
     },
     {
       "path": "docs/validation/hal-app-2026-10-02/evidence/skill-install.json",
-      "bytes": 782,
-      "sha256": "a1ce467f3ee457db11674a99b5a9bf196b4783e878e3c9f915908af475f04a59"
+      "bytes": 777,
+      "sha256": "e7e918d9771824bc3db292c8093d33ac7b2fd531830e08cf45cf6beb34e70b76"
     },
     {
       "path": "docs/validation/hal-app-2026-10-02/evidence/skill-validate.txt",
-      "bytes": 143,
-      "sha256": "3c27db84ac0dfed390cb2e4645f04bd87565299fdf2c7e96bf6be5673b96b8c6"
+      "bytes": 140,
+      "sha256": "182ba645e17e9ee983ebb6701cb9ea934faebd0cb1e5a49d3f733d405c2297bf"
     },
     {
       "path": "docs/validation/hal-app-2026-10-02/evidence/smoke.txt",

@@ -44,7 +44,7 @@ LVGL 和 Lua 核心所附 MIT 声明分别保存在组件许可文件与 lua.h �
 
 项目 UI 字体由 Noto Sans SC 14 px 栅格化生成，覆盖 ASCII、基本汉字与常用标点，共 21503 个字形，1 bpp。生成后的 C 文件已纳入 assets/fonts，正常构建不依赖原字体位置；生成脚本使用 Pillow。字体采用 SIL OFL 1.1，原许可位于 assets/fonts/OFL.txt，来源与文件哈希见 assets/fonts/README.md。
 
-packaging 脚本将上游、SDK、托管组件和字体的许可副本附到 release/licenses。首版自有码的公开发布许可证尚未由用户选择，当前交付不自动替项目另选许可证。商用发布前保留相关声明并核对所用服务、语音资源与组件的条件。
+packaging 脚本将上游、SDK、托管组件和字体的许可副本附到 release/licenses。本仓库自有代码采用根目录 [LICENSE](../LICENSE) 下的 MIT 许可证；商用发布前仍须保留相关声明并核对所用服务、语音资源与组件的条件。
 
 ## 可复查资料
 
