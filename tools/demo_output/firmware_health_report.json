@@ -1,0 +1,715 @@
+{
+  "schema_version": "esp-mosicrokey-validator/v1.1",
+  "project": "esp_mosicrokey",
+  "target": {
+    "chip": "esp32s31",
+    "board": "ESP32-S31-Function-CoreBoard-1",
+    "flash_mib": 16,
+    "display": "ST7735 160x128 RGB565"
+  },
+  "overall_status": "PASS",
+  "health_score": 100.0,
+  "summary": {
+    "total_checks": 21,
+    "passed_checks": 21,
+    "failed_checks": 0,
+    "allocated_gpios": 35,
+    "pc_actions": 12,
+    "partitions": 6,
+    "freertos_tasks": 7,
+    "total_task_stack_bytes": 59392
+  },
+  "checks": [
+    {
+      "category": "gpio",
+      "check_id": "gpio_range_esp32s31",
+      "passed": true,
+      "severity": "error",
+      "summary": "已核对 35 路引脚均位于 ESP32-S31 合法 GPIO 0..61 范围内",
+      "details": {
+        "total_pins": 35,
+        "out_of_range": []
+      }
+    },
+    {
+      "category": "gpio",
+      "check_id": "gpio_zero_conflicts",
+      "passed": true,
+      "severity": "error",
+      "summary": "35 路有效 GPIO 零复用冲突",
+      "details": {
+        "unique_gpios": 35,
+        "duplicates": {}
+      }
+    },
+    {
+      "category": "gpio",
+      "check_id": "gpio_strapping_36_37_avoided",
+      "passed": true,
+      "severity": "error",
+      "summary": "已避开 ESP32-S31 启动配置脚 GPIO36/GPIO37",
+      "details": {
+        "hits": []
+      }
+    },
+    {
+      "category": "gpio",
+      "check_id": "gpio_board_reserved_60_61_isolated",
+      "passed": true,
+      "severity": "error",
+      "summary": "板载保留脚 GPIO60(RGB)/GPIO61(BOOT) 未被外设占用",
+      "details": {
+        "misuse": []
+      }
+    },
+    {
+      "category": "gpio",
+      "check_id": "key_array_matches_key_enum",
+      "passed": true,
+      "severity": "error",
+      "summary": "board_config::keys (9 路) 与 Key 枚举 (9 项) 严格一致",
+      "details": {
+        "board_key_count": 9,
+        "enum_key_count": 9
+      }
+    },
+    {
+      "category": "gpio",
+      "check_id": "tft_geometry_and_dma_stripe",
+      "passed": true,
+      "severity": "error",
+      "summary": "ST7735 160x128 RGB565 (40960B/帧), DMA 条带 6400B (7 段提交)",
+      "details": {
+        "width": 160,
+        "height": 128,
+        "frame_bytes": 40960,
+        "transfer_bytes": 6400
+      }
+    },
+    {
+      "category": "keymap",
+      "check_id": "console_cli_enum_parity",
+      "passed": true,
+      "severity": "error",
+      "summary": "串口命令映射与契约枚举对齐: 10 页面 / 9 按键",
+      "details": {
+        "modes": 10,
+        "console_pages": 10,
+        "keys": 9,
+        "console_keys": 9
+      }
+    },
+    {
+      "category": "keymap",
+      "check_id": "home_six_tile_navigation_integrity",
+      "passed": true,
+      "severity": "error",
+      "summary": "六入口首页目标合法且无重复: Xiaozhi, Agent, Library, Computer, Settings, Diagnostics",
+      "details": {
+        "home_tiles": [
+          "Xiaozhi",
+          "Agent",
+          "Library",
+          "Computer",
+          "Settings",
+          "Diagnostics"
+        ]
+      }
+    },
+    {
+      "category": "keymap",
+      "check_id": "pc_action_table_oob_guard",
+      "passed": true,
+      "severity": "error",
+      "summary": "媒体组(6)与快捷键组(6)长度均严格等于 Key::Back+1 (6)，零越界访问风险",
+      "details": {
+        "media_len": 6,
+        "shortcut_len": 6,
+        "expected_len": 6
+      }
+    },
+    {
+      "category": "protocol",
+      "check_id": "pc_bridge_action_whitelist_parity",
+      "passed": true,
+      "severity": "error",
+      "summary": "固件与 pc_bridge.py 动作白名单 100% 对齐 (12 项固定动作)",
+      "details": {
+        "firmware_actions": [
+          "copy",
+          "mute",
+          "next",
+          "paste",
+          "play_pause",
+          "previous",
+          "redo",
+          "save",
+          "tab",
+          "undo",
+          "volume_down",
+          "volume_up"
+        ],
+        "missing_in_bridge": [],
+        "orphan_in_bridge": []
+      }
+    },
+    {
+      "category": "protocol",
+      "check_id": "win32_vk_codes_and_chords_valid",
+      "passed": true,
+      "severity": "error",
+      "summary": "全部 12 个 Win32 SendInput 键码/组合键序列合法且按逆序释放修饰键",
+      "details": {
+        "errors": []
+      }
+    },
+    {
+      "category": "protocol",
+      "check_id": "pc_protocol_frame_and_lease_hierarchy",
+      "passed": true,
+      "severity": "error",
+      "summary": "MOSI_PC 最坏帧长 88B <= 512B; 时序层级 队列过期(500ms) < ACK超时(1500ms) < 会话租期(3000ms)",
+      "details": {
+        "worst_frame_bytes": 88,
+        "queue_stale_ms": 500,
+        "ack_timeout_ms": 1500,
+        "lease_ms": 3000
+      }
+    },
+    {
+      "category": "flash",
+      "check_id": "partition_alignment_and_zero_overlap",
+      "passed": true,
+      "severity": "error",
+      "summary": "6 个分区零重叠且全部满足 4KiB/64KiB 对齐约束",
+      "details": {
+        "overlaps": [],
+        "misaligned": []
+      }
+    },
+    {
+      "category": "flash",
+      "check_id": "partition_fits_16mb_flash_and_required_set",
+      "passed": true,
+      "severity": "error",
+      "summary": "总占用 0x1000000 (16.00 MiB / 16 MiB), 必备分区完整",
+      "details": {
+        "max_end_hex": "0x1000000",
+        "flash_size_bytes": 16777216,
+        "missing": []
+      }
+    },
+    {
+      "category": "rtos",
+      "check_id": "freertos_task_stack_and_core_budget",
+      "passed": true,
+      "severity": "error",
+      "summary": "7 个常驻任务栈总计 59,392B (58.0 KiB)，全部满足安全下限与 16B 对齐",
+      "details": {
+        "total_stack_bytes": 59392,
+        "issues": []
+      }
+    },
+    {
+      "category": "rtos",
+      "check_id": "scan_debounce_and_frame_budget",
+      "passed": true,
+      "severity": "error",
+      "summary": "按键扫描 5ms / 去抖 20ms (4×周期); Lua 单帧预算 10ms < 帧周期 33ms (~30.3 FPS)",
+      "details": {
+        "key_period_ms": 5,
+        "key_debounce_ms": 20,
+        "game_period_ms": 33,
+        "lua_tick_budget_us": 10000
+      }
+    },
+    {
+      "category": "buffers",
+      "check_id": "static_buffer_overflow_guards",
+      "passed": true,
+      "severity": "error",
+      "summary": "串口行上限 6144B <= RX 环缓 8192B; Base64 行缓 429B 精确匹配 320B RGB565; Lua 源码 64KiB / 堆 256KiB",
+      "details": {
+        "console_line_max_bytes": 6144,
+        "uart_rx_buffer_bytes": 8192,
+        "frame_b64_row_bytes": 429,
+        "lua_max_source_bytes": 65536,
+        "lua_heap_bytes": 262144
+      }
+    },
+    {
+      "category": "lua_sandbox",
+      "check_id": "lua_bounds_and_text_only:examples/snake/main.lua",
+      "passed": true,
+      "severity": "error",
+      "summary": "examples/snake/main.lua 体积 2832B <= 65536B 且为纯文本（非 Lua 字节码 0x1B）",
+      "details": {
+        "size_bytes": 2832,
+        "is_bytecode": false
+      }
+    },
+    {
+      "category": "lua_sandbox",
+      "check_id": "lua_required_entrypoints:examples/snake/main.lua",
+      "passed": true,
+      "severity": "error",
+      "summary": "examples/snake/main.lua 完整导出 init() / update() / draw() 生命周期入口",
+      "details": {
+        "missing": []
+      }
+    },
+    {
+      "category": "lua_sandbox",
+      "check_id": "lua_sandbox_api_compliance:examples/snake/main.lua",
+      "passed": true,
+      "severity": "error",
+      "summary": "examples/snake/main.lua 零禁用沙箱调用，所有 game.* 接口均在白名单内",
+      "details": {
+        "forbidden_hits": [],
+        "unknown_game_apis": []
+      }
+    },
+    {
+      "category": "lua_sandbox",
+      "check_id": "lua_draw_literal_bounds:examples/snake/main.lua",
+      "passed": true,
+      "severity": "error",
+      "summary": "examples/snake/main.lua 绘图文本(ASCII≤96B)与 RGB565 色彩字面量全部合规",
+      "details": {
+        "issues": []
+      }
+    }
+  ],
+  "pins": [
+    {
+      "gpio": 38,
+      "subsystem": "keys",
+      "signal": "K1",
+      "optional": false
+    },
+    {
+      "gpio": 39,
+      "subsystem": "keys",
+      "signal": "K2",
+      "optional": false
+    },
+    {
+      "gpio": 40,
+      "subsystem": "keys",
+      "signal": "K3",
+      "optional": false
+    },
+    {
+      "gpio": 42,
+      "subsystem": "keys",
+      "signal": "K4",
+      "optional": false
+    },
+    {
+      "gpio": 49,
+      "subsystem": "keys",
+      "signal": "K5",
+      "optional": false
+    },
+    {
+      "gpio": 35,
+      "subsystem": "keys",
+      "signal": "K6",
+      "optional": false
+    },
+    {
+      "gpio": 2,
+      "subsystem": "keys",
+      "signal": "K7",
+      "optional": false
+    },
+    {
+      "gpio": 1,
+      "subsystem": "keys",
+      "signal": "K8",
+      "optional": false
+    },
+    {
+      "gpio": 4,
+      "subsystem": "keys",
+      "signal": "ENC_SW",
+      "optional": false
+    },
+    {
+      "gpio": 0,
+      "subsystem": "encoder",
+      "signal": "ENC_A",
+      "optional": false
+    },
+    {
+      "gpio": 3,
+      "subsystem": "encoder",
+      "signal": "ENC_B",
+      "optional": false
+    },
+    {
+      "gpio": 20,
+      "subsystem": "sdmmc",
+      "signal": "SD_D0",
+      "optional": false
+    },
+    {
+      "gpio": 21,
+      "subsystem": "sdmmc",
+      "signal": "SD_D1",
+      "optional": false
+    },
+    {
+      "gpio": 22,
+      "subsystem": "sdmmc",
+      "signal": "SD_D2",
+      "optional": false
+    },
+    {
+      "gpio": 23,
+      "subsystem": "sdmmc",
+      "signal": "SD_D3",
+      "optional": false
+    },
+    {
+      "gpio": 24,
+      "subsystem": "sdmmc",
+      "signal": "SD_CLK",
+      "optional": false
+    },
+    {
+      "gpio": 25,
+      "subsystem": "sdmmc",
+      "signal": "SD_CMD",
+      "optional": false
+    },
+    {
+      "gpio": 50,
+      "subsystem": "audio",
+      "signal": "I2C_SCL",
+      "optional": false
+    },
+    {
+      "gpio": 51,
+      "subsystem": "audio",
+      "signal": "I2C_SDA",
+      "optional": false
+    },
+    {
+      "gpio": 52,
+      "subsystem": "audio",
+      "signal": "I2S_MCLK",
+      "optional": false
+    },
+    {
+      "gpio": 53,
+      "subsystem": "audio",
+      "signal": "I2S_BCLK",
+      "optional": false
+    },
+    {
+      "gpio": 54,
+      "subsystem": "audio",
+      "signal": "I2S_DIN",
+      "optional": false
+    },
+    {
+      "gpio": 55,
+      "subsystem": "audio",
+      "signal": "I2S_WS",
+      "optional": false
+    },
+    {
+      "gpio": 56,
+      "subsystem": "audio",
+      "signal": "I2S_DOUT",
+      "optional": false
+    },
+    {
+      "gpio": 57,
+      "subsystem": "audio",
+      "signal": "AUDIO_PA",
+      "optional": false
+    },
+    {
+      "gpio": 58,
+      "subsystem": "uart",
+      "signal": "UART_TX",
+      "optional": false
+    },
+    {
+      "gpio": 59,
+      "subsystem": "uart",
+      "signal": "UART_RX",
+      "optional": false
+    },
+    {
+      "gpio": 60,
+      "subsystem": "board_reserved",
+      "signal": "BOARD_RGB",
+      "optional": false
+    },
+    {
+      "gpio": 61,
+      "subsystem": "board_reserved",
+      "signal": "BOARD_BOOT",
+      "optional": false
+    },
+    {
+      "gpio": 43,
+      "subsystem": "tft",
+      "signal": "TFT_SCLK",
+      "optional": false
+    },
+    {
+      "gpio": 44,
+      "subsystem": "tft",
+      "signal": "TFT_MOSI",
+      "optional": false
+    },
+    {
+      "gpio": 45,
+      "subsystem": "tft",
+      "signal": "TFT_CS",
+      "optional": false
+    },
+    {
+      "gpio": 46,
+      "subsystem": "tft",
+      "signal": "TFT_DC",
+      "optional": false
+    },
+    {
+      "gpio": 47,
+      "subsystem": "tft",
+      "signal": "TFT_RST",
+      "optional": false
+    },
+    {
+      "gpio": 48,
+      "subsystem": "tft",
+      "signal": "TFT_BL",
+      "optional": true
+    }
+  ],
+  "keymap": [
+    {
+      "index": 0,
+      "label": "K1 上",
+      "enum": "Up",
+      "gpio": 38,
+      "device_mode": "首页上一行 / 列表向上",
+      "game_mode": "蛇向上",
+      "pc_media": "volume_up",
+      "pc_media_vk": "VolumeUp(0xAF)",
+      "pc_shortcuts": "copy",
+      "pc_shortcuts_vk": "Ctrl(0x11) + C(0x43)"
+    },
+    {
+      "index": 1,
+      "label": "K2 下",
+      "enum": "Down",
+      "gpio": 39,
+      "device_mode": "首页下一行 / 列表向下",
+      "game_mode": "蛇向下",
+      "pc_media": "volume_down",
+      "pc_media_vk": "VolumeDown(0xAE)",
+      "pc_shortcuts": "paste",
+      "pc_shortcuts_vk": "Ctrl(0x11) + V(0x56)"
+    },
+    {
+      "index": 2,
+      "label": "K3 左",
+      "enum": "Left",
+      "gpio": 40,
+      "device_mode": "上一入口 / 条目",
+      "game_mode": "蛇向左",
+      "pc_media": "previous",
+      "pc_media_vk": "MediaPrev(0xB1)",
+      "pc_shortcuts": "undo",
+      "pc_shortcuts_vk": "Ctrl(0x11) + Z(0x5A)"
+    },
+    {
+      "index": 3,
+      "label": "K4 右",
+      "enum": "Right",
+      "gpio": 42,
+      "device_mode": "下一入口 / 条目",
+      "game_mode": "蛇向右",
+      "pc_media": "next",
+      "pc_media_vk": "MediaNext(0xB0)",
+      "pc_shortcuts": "redo",
+      "pc_shortcuts_vk": "Ctrl(0x11) + Y(0x59)"
+    },
+    {
+      "index": 4,
+      "label": "K5 确认",
+      "enum": "Confirm",
+      "gpio": 49,
+      "device_mode": "进入 / 小智对话 / 取消 Agent",
+      "game_mode": "确认 / 重开",
+      "pc_media": "play_pause",
+      "pc_media_vk": "MediaPlayPause(0xB3)",
+      "pc_shortcuts": "save",
+      "pc_shortcuts_vk": "Ctrl(0x11) + S(0x53)"
+    },
+    {
+      "index": 5,
+      "label": "K6 返回",
+      "enum": "Back",
+      "gpio": 35,
+      "device_mode": "返回上一级 / 退出游戏",
+      "game_mode": "退出至游戏库",
+      "pc_media": "mute",
+      "pc_media_vk": "VolumeMute(0xAD)",
+      "pc_shortcuts": "tab",
+      "pc_shortcuts_vk": "Tab(0x09)"
+    },
+    {
+      "index": 6,
+      "label": "K7 功能",
+      "enum": "Function",
+      "gpio": 2,
+      "device_mode": "一键回首页",
+      "game_mode": "回首页",
+      "pc_media": "切换→快捷键组",
+      "pc_media_vk": "-",
+      "pc_shortcuts": "切换→媒体组",
+      "pc_shortcuts_vk": "-"
+    },
+    {
+      "index": 7,
+      "label": "K8 模式",
+      "enum": "SwitchMode",
+      "gpio": 1,
+      "device_mode": "进入电脑控制页",
+      "game_mode": "进入电脑页",
+      "pc_media": "返回设备页",
+      "pc_media_vk": "-",
+      "pc_shortcuts": "返回设备页",
+      "pc_shortcuts_vk": "-"
+    },
+    {
+      "index": 8,
+      "label": "旋钮按压",
+      "enum": "EncoderPress",
+      "gpio": 4,
+      "device_mode": "等效确认键",
+      "game_mode": "等效确认键",
+      "pc_media": "mute",
+      "pc_media_vk": "VolumeMute(0xAD)",
+      "pc_shortcuts": "mute",
+      "pc_shortcuts_vk": "VolumeMute(0xAD)"
+    }
+  ],
+  "partitions": [
+    {
+      "name": "nvs",
+      "type": "data",
+      "subtype": "nvs",
+      "offset": 36864,
+      "size": 16384,
+      "end": 53248
+    },
+    {
+      "name": "otadata",
+      "type": "data",
+      "subtype": "ota",
+      "offset": 53248,
+      "size": 8192,
+      "end": 61440
+    },
+    {
+      "name": "phy_init",
+      "type": "data",
+      "subtype": "phy",
+      "offset": 61440,
+      "size": 4096,
+      "end": 65536
+    },
+    {
+      "name": "factory",
+      "type": "app",
+      "subtype": "factory",
+      "offset": 131072,
+      "size": 6291456,
+      "end": 6422528
+    },
+    {
+      "name": "system",
+      "type": "data",
+      "subtype": "fat",
+      "offset": 6422528,
+      "size": 524288,
+      "end": 6946816
+    },
+    {
+      "name": "assets",
+      "type": "data",
+      "subtype": "spiffs",
+      "offset": 8388608,
+      "size": 8388608,
+      "end": 16777216
+    }
+  ],
+  "tasks": [
+    {
+      "name": "ui",
+      "stack_bytes": 8192,
+      "priority": 3,
+      "core": 0
+    },
+    {
+      "name": "key",
+      "stack_bytes": 4096,
+      "priority": 3,
+      "core": -1
+    },
+    {
+      "name": "app",
+      "stack_bytes": 8192,
+      "priority": 2,
+      "core": -1
+    },
+    {
+      "name": "game",
+      "stack_bytes": 8192,
+      "priority": 3,
+      "core": 1
+    },
+    {
+      "name": "console",
+      "stack_bytes": 8192,
+      "priority": 1,
+      "core": -1
+    },
+    {
+      "name": "agent",
+      "stack_bytes": 16384,
+      "priority": 1,
+      "core": 0
+    },
+    {
+      "name": "agent_receive",
+      "stack_bytes": 6144,
+      "priority": 1,
+      "core": -1
+    }
+  ],
+  "buffers": {
+    "console_line_max_bytes": 6144,
+    "uart_rx_buffer_bytes": 8192,
+    "display_transfer_bytes": 6400,
+    "lua_max_source_bytes": 65536,
+    "lua_max_package_bytes": 524288,
+    "lua_heap_bytes": 262144,
+    "lua_max_stack": 4096,
+    "lua_tick_budget_us": 10000
+  },
+  "sanitization": {
+    "offline_zero_network": true,
+    "contains_public_ip": false,
+    "contains_credentials": false,
+    "contains_local_paths": false
+  }
+}

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MosiCrokey (ESP32-S31) 离线工程体检与配置可视化卡片</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --ok: #10b981;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.5; }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 22px 18px 46px; }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #0c4a6e 100%);
+    color: #f8fafc; border-radius: 14px; padding: 22px 26px; margin-bottom: 18px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+  }
+  header h1 { margin: 0 0 5px; font-size: 21px; }
+  header p { margin: 0; color: #cbd5e1; font-size: 13px; }
+  .pill {
+    background: #10b981; color: #052e16; font-weight: 800; padding: 8px 16px;
+    border-radius: 999px; font-size: 13px;
+  }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 14px 16px; }
+  .kpi .k { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 24px; font-weight: 800; margin-top: 3px; }
+  .kpi .s { font-size: 11.5px; color: var(--accent); font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 12px; font-size: 16px; border-left: 4px solid var(--accent); padding-left: 10px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-item i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .gpio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+  .gpio-cell { border: 1.5px solid #cbd5e1; border-radius: 7px; padding: 5px 6px; text-align: center; background: #fff; }
+  .gpio-cell.free { background: #f8fafc; border-color: #e2e8f0; color: #94a3b8; }
+  .gpio-cell.strapping { background: #fef2f2; border-color: #dc2626; color: #991b1b; }
+  .gpio-cell .num { font-family: var(--mono); font-size: 11px; font-weight: 800; }
+  .gpio-cell .sig { font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab { border: 1px solid var(--border); background: #f1f5f9; color: var(--ink); padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .keypad-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
+  .keycap { border: 1.5px solid var(--border); border-radius: 10px; padding: 11px 12px; background: #f8fafc; }
+  .keycap .top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--ink); }
+  .keycap .io { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+  .keycap .act { font-size: 13px; font-weight: 700; color: #0f766e; margin-top: 6px; }
+  .keycap .vk { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 8px 9px; text-align: left; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; }
+  code { font-family: var(--mono); font-size: 11.5px; background: #f1f5f9; padding: 2px 5px; border-radius: 4px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.ok { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; background: #e0f2fe; color: #0369a1; }
+  footer { margin-top: 22px; text-align: center; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>MosiCrokey · ESP32-S31 离线固件体检与交互配置卡片</h1>
+      <p>ESP32-S31-Function-CoreBoard-1 · ST7735 160x128 RGB565 · 16 MiB Flash · 零硬件 / 零外网静态校验</p>
+    </div>
+    <div class="pill">PASS · 健康分 100.0</div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="k">体检门禁通过</div><div class="v">21 / 21</div><div class="s">GPIO / 键控 / 分区 / 栈 / Lua</div></div>
+    <div class="kpi"><div class="k">已分配 GPIO</div><div class="v">35 路</div><div class="s">0 冲突 · 避让 IO36/37</div></div>
+    <div class="kpi"><div class="k">PC 白名单动作</div><div class="v">12 项</div><div class="s">C++ ↔ Python 100% 匹配</div></div>
+    <div class="kpi"><div class="k">Flash 分区</div><div class="v">6 段</div><div class="s">16 MiB 零重叠 / 64KiB App</div></div>
+    <div class="kpi"><div class="k">FreeRTOS 任务栈</div><div class="v">58 KiB</div><div class="s">7 任务全对齐</div></div>
+  </section>
+
+  <div class="card">
+    <h2>交互式八键 + EC11 旋钮四模式键位可视化</h2>
+    <div class="tabs" id="mode-tabs">
+      <button class="tab active" data-mode="device_mode">设备模式 (LVGL)</button>
+      <button class="tab" data-mode="pc_media">电脑媒体组 (Media)</button>
+      <button class="tab" data-mode="pc_shortcuts">电脑快捷键组 (Shortcuts)</button>
+      <button class="tab" data-mode="game_mode">贪吃蛇游戏 (Lua VM)</button>
+    </div>
+    <div class="keypad-grid" id="keypad-grid"></div>
+  </div>
+
+  <div class="card">
+    <h2>ESP32-S31 全引脚分配矩阵 (GPIO 0 ~ 61)</h2>
+    <div class="legend"><span class="legend-item"><i style="background:#0ea5e9"></i>TFT SPI2</span><span class="legend-item"><i style="background:#8b5cf6"></i>TF SDMMC</span><span class="legend-item"><i style="background:#10b981"></i>8+1 按键</span><span class="legend-item"><i style="background:#14b8a6"></i>EC11 旋钮</span><span class="legend-item"><i style="background:#f59e0b"></i>ES8311 音频</span><span class="legend-item"><i style="background:#6366f1"></i>UART PC桥</span><span class="legend-item"><i style="background:#475569"></i>板载保留</span><span class="legend-item"><i style="background:#dc2626"></i>启动避让 (36/37)</span></div>
+    <div class="gpio-grid"><div class="gpio-cell" style="border-color:#14b8a6;background:#ccfbf1"><div class="num" style="color:#14b8a6">IO0</div><div class="sig">ENC_A</div></div><div class="gpio-cell" style="border-color:#10b981;background:#d1fae5"><div class="num" style="color:#10b981">IO1</div><div class="sig">K8</div></div><div class="gpio-cell" style="border-color:#10b981;background:#d1fae5"><div class="num" style="color:#10b981">IO2</div><div class="sig">K7</div></div><div class="gpio-cell" style="border-color:#14b8a6;background:#ccfbf1"><div class="num" style="color:#14b8a6">IO3</div><div class="sig">ENC_B</div></div><div class="gpio-cell" style="border-color:#10b981;background:#d1fae5"><div class="num" style="color:#10b981">IO4</div><div class="sig">ENC_SW</div></div><div class="gpio-cell free"><div class="num">IO5</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO6</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO7</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO8</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO9</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO10</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO11</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO12</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO13</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO14</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO15</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO16</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO17</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO18</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO19</div><div class="sig">空闲</div></div><div class="gpio-cell" style="border-color:#8b5cf6;background:#ede9fe"><div class="num" style="color:#8b5cf6">IO20</div><div class="sig">SD_D0</div></div><div class="gpio-cell" style="border-color:#8b5cf6;background:#ede9fe"><div class="num" style="color:#8b5cf6">IO21</div><div class="sig">SD_D1</div></div><div class="gpio-cell" style="border-color:#8b5cf6;background:#ede9fe"><div class="num" style="color:#8b5cf6">IO22</div><div class="sig">SD_D2</div></div><div class="gpio-cell" style="border-color:#8b5cf6;background:#ede9fe"><div class="num" style="color:#8b5cf6">IO23</div><div class="sig">SD_D3</div></div><div class="gpio-cell" style="border-color:#8b5cf6;background:#ede9fe"><div class="num" style="color:#8b5cf6">IO24</div><div class="sig">SD_CLK</div></div><div class="gpio-cell" style="border-color:#8b5cf6;background:#ede9fe"><div class="num" style="color:#8b5cf6">IO25</div><div class="sig">SD_CMD</div></div><div class="gpio-cell free"><div class="num">IO26</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO27</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO28</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO29</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO30</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO31</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO32</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO33</div><div class="sig">空闲</div></div><div class="gpio-cell free"><div class="num">IO34</div><div class="sig">空闲</div></div><div class="gpio-cell" style="border-color:#10b981;background:#d1fae5"><div class="num" style="color:#10b981">IO35</div><div class="sig">K6</div></div><div class="gpio-cell strapping"><div class="num">IO36</div><div class="sig">避让脚</div></div><div class="gpio-cell strapping"><div class="num">IO37</div><div class="sig">避让脚</div></div><div class="gpio-cell" style="border-color:#10b981;background:#d1fae5"><div class="num" style="color:#10b981">IO38</div><div class="sig">K1</div></div><div class="gpio-cell" style="border-color:#10b981;background:#d1fae5"><div class="num" style="color:#10b981">IO39</div><div class="sig">K2</div></div><div class="gpio-cell" style="border-color:#10b981;background:#d1fae5"><div class="num" style="color:#10b981">IO40</div><div class="sig">K3</div></div><div class="gpio-cell free"><div class="num">IO41</div><div class="sig">空闲</div></div><div class="gpio-cell" style="border-color:#10b981;background:#d1fae5"><div class="num" style="color:#10b981">IO42</div><div class="sig">K4</div></div><div class="gpio-cell" style="border-color:#0ea5e9;background:#e0f2fe"><div class="num" style="color:#0ea5e9">IO43</div><div class="sig">TFT_SCLK</div></div><div class="gpio-cell" style="border-color:#0ea5e9;background:#e0f2fe"><div class="num" style="color:#0ea5e9">IO44</div><div class="sig">TFT_MOSI</div></div><div class="gpio-cell" style="border-color:#0ea5e9;background:#e0f2fe"><div class="num" style="color:#0ea5e9">IO45</div><div class="sig">TFT_CS</div></div><div class="gpio-cell" style="border-color:#0ea5e9;background:#e0f2fe"><div class="num" style="color:#0ea5e9">IO46</div><div class="sig">TFT_DC</div></div><div class="gpio-cell" style="border-color:#0ea5e9;background:#e0f2fe"><div class="num" style="color:#0ea5e9">IO47</div><div class="sig">TFT_RST</div></div><div class="gpio-cell" style="border-color:#0ea5e9;background:#e0f2fe"><div class="num" style="color:#0ea5e9">IO48</div><div class="sig">TFT_BL</div></div><div class="gpio-cell" style="border-color:#10b981;background:#d1fae5"><div class="num" style="color:#10b981">IO49</div><div class="sig">K5</div></div><div class="gpio-cell" style="border-color:#f59e0b;background:#fef3c7"><div class="num" style="color:#f59e0b">IO50</div><div class="sig">I2C_SCL</div></div><div class="gpio-cell" style="border-color:#f59e0b;background:#fef3c7"><div class="num" style="color:#f59e0b">IO51</div><div class="sig">I2C_SDA</div></div><div class="gpio-cell" style="border-color:#f59e0b;background:#fef3c7"><div class="num" style="color:#f59e0b">IO52</div><div class="sig">I2S_MCLK</div></div><div class="gpio-cell" style="border-color:#f59e0b;background:#fef3c7"><div class="num" style="color:#f59e0b">IO53</div><div class="sig">I2S_BCLK</div></div><div class="gpio-cell" style="border-color:#f59e0b;background:#fef3c7"><div class="num" style="color:#f59e0b">IO54</div><div class="sig">I2S_DIN</div></div><div class="gpio-cell" style="border-color:#f59e0b;background:#fef3c7"><div class="num" style="color:#f59e0b">IO55</div><div class="sig">I2S_WS</div></div><div class="gpio-cell" style="border-color:#f59e0b;background:#fef3c7"><div class="num" style="color:#f59e0b">IO56</div><div class="sig">I2S_DOUT</div></div><div class="gpio-cell" style="border-color:#f59e0b;background:#fef3c7"><div class="num" style="color:#f59e0b">IO57</div><div class="sig">AUDIO_PA</div></div><div class="gpio-cell" style="border-color:#6366f1;background:#e0e7ff"><div class="num" style="color:#6366f1">IO58</div><div class="sig">UART_TX</div></div><div class="gpio-cell" style="border-color:#6366f1;background:#e0e7ff"><div class="num" style="color:#6366f1">IO59</div><div class="sig">UART_RX</div></div><div class="gpio-cell" style="border-color:#475569;background:#e2e8f0"><div class="num" style="color:#475569">IO60</div><div class="sig">BOARD_RGB</div></div><div class="gpio-cell" style="border-color:#475569;background:#e2e8f0"><div class="num" style="color:#475569">IO61</div><div class="sig">BOARD_BOOT</div></div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>16 MiB Flash 分区布局 (partitions.csv)</h2>
+      <svg viewBox="0 0 704 64" width="100%" role="img" aria-label="Flash partitions">
+        <rect x="12" y="14" width="24" height="38" rx="5" fill="#64748b"/><text x="24.0" y="37" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700"></text><rect x="38" y="14" width="24" height="38" rx="5" fill="#94a3b8"/><text x="50.0" y="37" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700"></text><rect x="64" y="14" width="24" height="38" rx="5" fill="#475569"/><text x="76.0" y="37" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700"></text><rect x="90" y="14" width="253" height="38" rx="5" fill="#0284c7"/><text x="216.5" y="37" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">factory</text><rect x="345" y="14" width="24" height="38" rx="5" fill="#0d9488"/><text x="357.0" y="37" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700"></text><rect x="371" y="14" width="319" height="38" rx="5" fill="#f59e0b"/><text x="530.5" y="37" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">assets</text>
+      </svg>
+      <table>
+        <thead><tr><th>名称</th><th>类型</th><th>偏移</th><th>大小</th><th>结束偏移</th></tr></thead>
+        <tbody><tr><td><code>nvs</code></td><td>data/nvs</td><td><code>0x009000</code></td><td><code>0x004000</code> (16 KiB)</td><td><code>0x00D000</code></td></tr><tr><td><code>otadata</code></td><td>data/ota</td><td><code>0x00D000</code></td><td><code>0x002000</code> (8 KiB)</td><td><code>0x00F000</code></td></tr><tr><td><code>phy_init</code></td><td>data/phy</td><td><code>0x00F000</code></td><td><code>0x001000</code> (4 KiB)</td><td><code>0x010000</code></td></tr><tr><td><code>factory</code></td><td>app/factory</td><td><code>0x020000</code></td><td><code>0x600000</code> (6,144 KiB)</td><td><code>0x620000</code></td></tr><tr><td><code>system</code></td><td>data/fat</td><td><code>0x620000</code></td><td><code>0x080000</code> (512 KiB)</td><td><code>0x6A0000</code></td></tr><tr><td><code>assets</code></td><td>data/spiffs</td><td><code>0x800000</code></td><td><code>0x800000</code> (8,192 KiB)</td><td><code>0x1000000</code></td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>FreeRTOS 任务栈与核分配预算 (task_config.hpp)</h2>
+      <svg viewBox="0 0 540 234" width="100%" role="img" aria-label="Task stacks">
+        <g transform="translate(0,14)"><text x="0" y="15" fill="#0f172a" font-size="11.5" font-weight="700">ui</text><rect x="112" y="2" width="160" height="18" rx="4" fill="#0284c7"/><text x="278" y="15" fill="#334155" font-size="11">8,192B · P3 · Core 0</text></g><g transform="translate(0,44)"><text x="0" y="15" fill="#0f172a" font-size="11.5" font-weight="700">key</text><rect x="112" y="2" width="80" height="18" rx="4" fill="#0284c7"/><text x="198" y="15" fill="#334155" font-size="11">4,096B · P3 · Any</text></g><g transform="translate(0,74)"><text x="0" y="15" fill="#0f172a" font-size="11.5" font-weight="700">app</text><rect x="112" y="2" width="160" height="18" rx="4" fill="#0284c7"/><text x="278" y="15" fill="#334155" font-size="11">8,192B · P2 · Any</text></g><g transform="translate(0,104)"><text x="0" y="15" fill="#0f172a" font-size="11.5" font-weight="700">game</text><rect x="112" y="2" width="160" height="18" rx="4" fill="#0284c7"/><text x="278" y="15" fill="#334155" font-size="11">8,192B · P3 · Core 1</text></g><g transform="translate(0,134)"><text x="0" y="15" fill="#0f172a" font-size="11.5" font-weight="700">console</text><rect x="112" y="2" width="160" height="18" rx="4" fill="#0284c7"/><text x="278" y="15" fill="#334155" font-size="11">8,192B · P1 · Any</text></g><g transform="translate(0,164)"><text x="0" y="15" fill="#0f172a" font-size="11.5" font-weight="700">agent</text><rect x="112" y="2" width="320" height="18" rx="4" fill="#0284c7"/><text x="438" y="15" fill="#334155" font-size="11">16,384B · P1 · Core 0</text></g><g transform="translate(0,194)"><text x="0" y="15" fill="#0f172a" font-size="11.5" font-weight="700">agent_receive</text><rect x="112" y="2" width="120" height="18" rx="4" fill="#0284c7"/><text x="238" y="15" fill="#334155" font-size="11">6,144B · P1 · Any</text></g>
+      </svg>
+      <p style="font-size:12.5px;color:#475569;margin-bottom:0">
+        串口命令上限 <code>6144B</code> ≤ RX 环缓 <code>8192B</code> ·
+        TFT DMA 条带 <code>6400B</code> ·
+        Lua 堆 <code>256KiB</code> / 单帧预算 <code>10ms</code>
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>全量工程健康校验明细 (21/21)</h2>
+    <table>
+      <thead><tr><th>维度</th><th>检查项</th><th>结论</th><th>实测依据</th></tr></thead>
+      <tbody><tr><td><span class='tag'>gpio</span></td><td><code>gpio_range_esp32s31</code></td><td><span class='badge ok'>PASS</span></td><td>已核对 35 路引脚均位于 ESP32-S31 合法 GPIO 0..61 范围内</td></tr><tr><td><span class='tag'>gpio</span></td><td><code>gpio_zero_conflicts</code></td><td><span class='badge ok'>PASS</span></td><td>35 路有效 GPIO 零复用冲突</td></tr><tr><td><span class='tag'>gpio</span></td><td><code>gpio_strapping_36_37_avoided</code></td><td><span class='badge ok'>PASS</span></td><td>已避开 ESP32-S31 启动配置脚 GPIO36/GPIO37</td></tr><tr><td><span class='tag'>gpio</span></td><td><code>gpio_board_reserved_60_61_isolated</code></td><td><span class='badge ok'>PASS</span></td><td>板载保留脚 GPIO60(RGB)/GPIO61(BOOT) 未被外设占用</td></tr><tr><td><span class='tag'>gpio</span></td><td><code>key_array_matches_key_enum</code></td><td><span class='badge ok'>PASS</span></td><td>board_config::keys (9 路) 与 Key 枚举 (9 项) 严格一致</td></tr><tr><td><span class='tag'>gpio</span></td><td><code>tft_geometry_and_dma_stripe</code></td><td><span class='badge ok'>PASS</span></td><td>ST7735 160x128 RGB565 (40960B/帧), DMA 条带 6400B (7 段提交)</td></tr><tr><td><span class='tag'>keymap</span></td><td><code>console_cli_enum_parity</code></td><td><span class='badge ok'>PASS</span></td><td>串口命令映射与契约枚举对齐: 10 页面 / 9 按键</td></tr><tr><td><span class='tag'>keymap</span></td><td><code>home_six_tile_navigation_integrity</code></td><td><span class='badge ok'>PASS</span></td><td>六入口首页目标合法且无重复: Xiaozhi, Agent, Library, Computer, Settings, Diagnostics</td></tr><tr><td><span class='tag'>keymap</span></td><td><code>pc_action_table_oob_guard</code></td><td><span class='badge ok'>PASS</span></td><td>媒体组(6)与快捷键组(6)长度均严格等于 Key::Back+1 (6)，零越界访问风险</td></tr><tr><td><span class='tag'>protocol</span></td><td><code>pc_bridge_action_whitelist_parity</code></td><td><span class='badge ok'>PASS</span></td><td>固件与 pc_bridge.py 动作白名单 100% 对齐 (12 项固定动作)</td></tr><tr><td><span class='tag'>protocol</span></td><td><code>win32_vk_codes_and_chords_valid</code></td><td><span class='badge ok'>PASS</span></td><td>全部 12 个 Win32 SendInput 键码/组合键序列合法且按逆序释放修饰键</td></tr><tr><td><span class='tag'>protocol</span></td><td><code>pc_protocol_frame_and_lease_hierarchy</code></td><td><span class='badge ok'>PASS</span></td><td>MOSI_PC 最坏帧长 88B &lt;= 512B; 时序层级 队列过期(500ms) &lt; ACK超时(1500ms) &lt; 会话租期(3000ms)</td></tr><tr><td><span class='tag'>flash</span></td><td><code>partition_alignment_and_zero_overlap</code></td><td><span class='badge ok'>PASS</span></td><td>6 个分区零重叠且全部满足 4KiB/64KiB 对齐约束</td></tr><tr><td><span class='tag'>flash</span></td><td><code>partition_fits_16mb_flash_and_required_set</code></td><td><span class='badge ok'>PASS</span></td><td>总占用 0x1000000 (16.00 MiB / 16 MiB), 必备分区完整</td></tr><tr><td><span class='tag'>rtos</span></td><td><code>freertos_task_stack_and_core_budget</code></td><td><span class='badge ok'>PASS</span></td><td>7 个常驻任务栈总计 59,392B (58.0 KiB)，全部满足安全下限与 16B 对齐</td></tr><tr><td><span class='tag'>rtos</span></td><td><code>scan_debounce_and_frame_budget</code></td><td><span class='badge ok'>PASS</span></td><td>按键扫描 5ms / 去抖 20ms (4×周期); Lua 单帧预算 10ms &lt; 帧周期 33ms (~30.3 FPS)</td></tr><tr><td><span class='tag'>buffers</span></td><td><code>static_buffer_overflow_guards</code></td><td><span class='badge ok'>PASS</span></td><td>串口行上限 6144B &lt;= RX 环缓 8192B; Base64 行缓 429B 精确匹配 320B RGB565; Lua 源码 64KiB / 堆 256KiB</td></tr><tr><td><span class='tag'>lua_sandbox</span></td><td><code>lua_bounds_and_text_only:examples/snake/main.lua</code></td><td><span class='badge ok'>PASS</span></td><td>examples/snake/main.lua 体积 2832B &lt;= 65536B 且为纯文本（非 Lua 字节码 0x1B）</td></tr><tr><td><span class='tag'>lua_sandbox</span></td><td><code>lua_required_entrypoints:examples/snake/main.lua</code></td><td><span class='badge ok'>PASS</span></td><td>examples/snake/main.lua 完整导出 init() / update() / draw() 生命周期入口</td></tr><tr><td><span class='tag'>lua_sandbox</span></td><td><code>lua_sandbox_api_compliance:examples/snake/main.lua</code></td><td><span class='badge ok'>PASS</span></td><td>examples/snake/main.lua 零禁用沙箱调用，所有 game.* 接口均在白名单内</td></tr><tr><td><span class='tag'>lua_sandbox</span></td><td><code>lua_draw_literal_bounds:examples/snake/main.lua</code></td><td><span class='badge ok'>PASS</span></td><td>examples/snake/main.lua 绘图文本(ASCII≤96B)与 RGB565 色彩字面量全部合规</td></tr></tbody>
+    </table>
+  </div>
+
+  <footer>Schema: esp-mosicrokey-validator/v1.1 · Offline Static Validator · Zero External CDN · Sanitized for Public Open Source</footer>
+</div>
+
+<script>
+const KEYMAP = [{"index": 0, "label": "K1 上", "enum": "Up", "gpio": 38, "device_mode": "首页上一行 / 列表向上", "game_mode": "蛇向上", "pc_media": "volume_up", "pc_media_vk": "VolumeUp(0xAF)", "pc_shortcuts": "copy", "pc_shortcuts_vk": "Ctrl(0x11) + C(0x43)"}, {"index": 1, "label": "K2 下", "enum": "Down", "gpio": 39, "device_mode": "首页下一行 / 列表向下", "game_mode": "蛇向下", "pc_media": "volume_down", "pc_media_vk": "VolumeDown(0xAE)", "pc_shortcuts": "paste", "pc_shortcuts_vk": "Ctrl(0x11) + V(0x56)"}, {"index": 2, "label": "K3 左", "enum": "Left", "gpio": 40, "device_mode": "上一入口 / 条目", "game_mode": "蛇向左", "pc_media": "previous", "pc_media_vk": "MediaPrev(0xB1)", "pc_shortcuts": "undo", "pc_shortcuts_vk": "Ctrl(0x11) + Z(0x5A)"}, {"index": 3, "label": "K4 右", "enum": "Right", "gpio": 42, "device_mode": "下一入口 / 条目", "game_mode": "蛇向右", "pc_media": "next", "pc_media_vk": "MediaNext(0xB0)", "pc_shortcuts": "redo", "pc_shortcuts_vk": "Ctrl(0x11) + Y(0x59)"}, {"index": 4, "label": "K5 确认", "enum": "Confirm", "gpio": 49, "device_mode": "进入 / 小智对话 / 取消 Agent", "game_mode": "确认 / 重开", "pc_media": "play_pause", "pc_media_vk": "MediaPlayPause(0xB3)", "pc_shortcuts": "save", "pc_shortcuts_vk": "Ctrl(0x11) + S(0x53)"}, {"index": 5, "label": "K6 返回", "enum": "Back", "gpio": 35, "device_mode": "返回上一级 / 退出游戏", "game_mode": "退出至游戏库", "pc_media": "mute", "pc_media_vk": "VolumeMute(0xAD)", "pc_shortcuts": "tab", "pc_shortcuts_vk": "Tab(0x09)"}, {"index": 6, "label": "K7 功能", "enum": "Function", "gpio": 2, "device_mode": "一键回首页", "game_mode": "回首页", "pc_media": "切换→快捷键组", "pc_media_vk": "-", "pc_shortcuts": "切换→媒体组", "pc_shortcuts_vk": "-"}, {"index": 7, "label": "K8 模式", "enum": "SwitchMode", "gpio": 1, "device_mode": "进入电脑控制页", "game_mode": "进入电脑页", "pc_media": "返回设备页", "pc_media_vk": "-", "pc_shortcuts": "返回设备页", "pc_shortcuts_vk": "-"}, {"index": 8, "label": "旋钮按压", "enum": "EncoderPress", "gpio": 4, "device_mode": "等效确认键", "game_mode": "等效确认键", "pc_media": "mute", "pc_media_vk": "VolumeMute(0xAD)", "pc_shortcuts": "mute", "pc_shortcuts_vk": "VolumeMute(0xAD)"}];
+function renderKeys(mode) {
+  const grid = document.getElementById("keypad-grid");
+  grid.innerHTML = KEYMAP.map((k) => {
+    const act = k[mode];
+    const vk = mode === "pc_media" ? k.pc_media_vk : (mode === "pc_shortcuts" ? k.pc_shortcuts_vk : k.enum);
+    return `<div class="keycap">
+      <div class="top"><span>${k.label}</span><span class="io">GPIO${k.gpio}</span></div>
+      <div class="act">${act}</div>
+      <div class="vk">${vk}</div>
+    </div>`;
+  }).join("");
+}
+document.querySelectorAll("#mode-tabs .tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#mode-tabs .tab").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderKeys(btn.dataset.mode);
+  });
+});
+renderKeys("device_mode");
+</script>
+</body>
+</html>
