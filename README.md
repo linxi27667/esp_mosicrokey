@@ -1,6 +1,35 @@
-# MosiCrokey v0.2.1
+# MosiCrokey（v1.0.0 里程碑 · 固件 v0.2.1）
+
+[![Release](https://img.shields.io/badge/Release-v1.0.0-2E8B57.svg)](#) [![SoC](https://img.shields.io/badge/ESP--IDF-ESP32--S31_%7C_6.1.0-E7352C.svg)](#) [![Stack](https://img.shields.io/badge/UI_%26_VM-LVGL_9.5_%2B_Lua_5.5-0A66C2.svg)](#) [![Architecture](https://img.shields.io/badge/Architecture-HAL--APP--Task-4B5563.svg)](#) [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 本轮增加八按键、带按压编码器、六入口首页、电脑媒体/快捷键、输入检测、屏幕校准和设置内的临时贪吃蛇。ST7735 默认 160×128 横屏；电脑通过 USB 串口配套程序操作，旋钮调音量、按压静音，K7 切组、K8 切换设备/电脑。接线表与完整默认映射见[屏幕与输入指南](docs/tft-input-guide.md)，本轮证据见[v0.2.1 验证记录](docs/validation/tft-input-2026-10-02/README.md)。
+
+## 系统架构概览
+
+```mermaid
+flowchart TB
+  subgraph HAL["HAL 层（6 个直接硬件封装）"]
+    H1[Display ST7735]
+    H2[TF Card]
+    H3[8 Keys + Rotary Encoder]
+    H4[UART CLI / PC Control]
+    H5[Audio I2C]
+  end
+
+  subgraph APP["APP 层（页面 / 游戏 / 电脑控制）"]
+    A1[LVGL 9.5 共享六入口页面]
+    A2[受限 Lua 5.5 游戏 VM + 版本库]
+    A3[PC 媒体与快捷键协议]
+  end
+
+  subgraph SVC["常驻双服务（Task 调度）"]
+    S1[小智 AI 语音与唯一 Wi-Fi 链路]
+    S2[ESPClaw Agent 后台创作与发布]
+  end
+
+  HAL --> APP
+  APP <--> SVC
+```
 
 自有代码采用直接 HAL → APP 调用，Task 负责调度；`Hal_Display_Init`、`Page_Navigate`、`Game_Update_Process` 命名保持一致。六个 HAL 管理显示、TF、按键、编码器、UART 与音频 I²C；真实上游音频/Agent 保留各自生命周期。详细调用链见[架构](docs/architecture.md)，规范见[架构 skill](skills/embedded-hal-app/SKILL.md)。
 
